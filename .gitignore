@@ -1,0 +1,21 @@
+# Python & Virtualenv
+backend/venv/
+**/__pycache__/
+*.py[cod]
+
+# Private Auth & Local SQLite (NEVER commit to public repos!)
+backend/browser.json
+backend/browser.tmp.json
+backend/yt_cookies.txt
+backend/music_library.db
+backend/music_library.db-shm
+backend/music_library.db-wal
+
+# Node & Build Artifacts
+frontend/node_modules/
+frontend/dist/
+.vercel/
+.DS_Store
+Thumbs.db
+
+.vercel

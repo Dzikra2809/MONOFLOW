@@ -1,0 +1,12 @@
+.git
+**/__pycache__
+**/*.pyc
+backend/venv
+backend/browser.json
+backend/browser.tmp.json
+backend/yt_cookies.txt
+backend/music_library.db
+backend/music_library.db-shm
+backend/music_library.db-wal
+frontend/node_modules
+frontend/dist
