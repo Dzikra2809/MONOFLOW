@@ -458,6 +458,11 @@ export function App() {
       setMvVideoUrl(null);
       return;
     }
+    if (getPreferProxyStream()) {
+      usedVideoProxyRef.current = true;
+      setMvVideoUrl(api.getProxyVideoUrl(currentTrack.videoId));
+      return;
+    }
     let cancelled = false;
     api
       .getVideoStream(currentTrack.videoId)
@@ -1802,6 +1807,10 @@ export function App() {
                 if (searchQuery) setSearchQuery('');
                 setActiveView(view);
               }}
+              onOpenAddSongsToPlaylist={() => {
+                setContextTab('add');
+                setContextOpen(true);
+              }}
             />
           </div>
           </main>
@@ -1935,6 +1944,8 @@ export function App() {
             onClearQueue={() => setQueue([])}
             onGenerateRadioMix={handleGenerateRadioMix}
             onEnterCinemaMode={() => setCinemaMode(true)}
+            activePlaylist={activePlaylist}
+            onAddTrackToPlaylist={handleAddTrackToPlaylist}
           />
         </div>
       </div>

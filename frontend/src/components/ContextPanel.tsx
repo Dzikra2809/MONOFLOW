@@ -2,20 +2,26 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   GripVertical,
   Info,
   ListMusic,
+  Loader2,
   Maximize2,
   Mic2,
   Play,
+  Plus,
+  Search,
   Sparkles,
   Trash2,
   User,
   X,
 } from 'lucide-react';
+import { api } from '../api/client';
 import type {
   ContextTab,
   LyricsResponse,
+  PlaylistDetail,
   Track,
   TrackDetails,
 } from '../types/music';
@@ -42,6 +48,8 @@ interface ContextPanelProps {
   onClearQueue: () => void;
   onGenerateRadioMix?: () => void;
   onEnterCinemaMode: () => void;
+  activePlaylist?: PlaylistDetail | null;
+  onAddTrackToPlaylist?: (playlistId: number, track: Track) => Promise<void>;
 }
 
 export const ContextPanel: React.FC<ContextPanelProps> = ({
@@ -65,6 +73,8 @@ export const ContextPanel: React.FC<ContextPanelProps> = ({
   onClearQueue,
   onGenerateRadioMix,
   onEnterCinemaMode,
+  activePlaylist,
+  onAddTrackToPlaylist,
 }) => {
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
   const lyricsContainerRef = useRef<HTMLDivElement | null>(null);
@@ -73,6 +83,39 @@ export const ContextPanel: React.FC<ContextPanelProps> = ({
   const userScrollUntilRef = useRef<number>(0);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [bioExpanded, setBioExpanded] = useState(false);
+  const [addSearchQuery, setAddSearchQuery] = useState('');
+  const [addSearchResults, setAddSearchResults] = useState<Track[]>([]);
+  const [addSearchLoading, setAddSearchLoading] = useState(false);
+  const [addingVideoId, setAddingVideoId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeTab !== 'add') return;
+    const trimmed = addSearchQuery.trim();
+    if (!trimmed) {
+      setAddSearchResults([]);
+      setAddSearchLoading(false);
+      return;
+    }
+    setAddSearchLoading(true);
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      api
+        .searchSongs(trimmed, 20)
+        .then((res) => {
+          if (!cancelled) setAddSearchResults(res.results);
+        })
+        .catch(() => {
+          if (!cancelled) setAddSearchResults([]);
+        })
+        .finally(() => {
+          if (!cancelled) setAddSearchLoading(false);
+        });
+    }, 320);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [activeTab, addSearchQuery]);
 
   useEffect(() => {
     setBioExpanded(false);
@@ -526,6 +569,130 @@ export const ContextPanel: React.FC<ContextPanelProps> = ({
                     No synced or plain lyrics were found on LRCLIB for &ldquo;{currentTrack.title}&rdquo;.
                   </p>
                 </div>
+              )}
+            </div>
+          </div>
+        ) : activeTab === 'add' ? (
+          <div className="flex flex-1 flex-col min-h-0">
+            <div className="shrink-0 border-b border-white/[0.08] p-3.5 space-y-2.5">
+              <div className="min-w-0">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#A1A1AA]">
+                  Add to playlist
+                </div>
+                <div className="truncate text-xs font-bold text-[#FAFAFA]">
+                  {activePlaylist ? activePlaylist.name : 'Select a playlist'}
+                </div>
+              </div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A1A1AA]" />
+                <input
+                  type="text"
+                  value={addSearchQuery}
+                  onChange={(e) => setAddSearchQuery(e.target.value)}
+                  placeholder="Search songs to add..."
+                  autoFocus
+                  className="w-full rounded-xl bg-white/[0.06] border border-white/[0.1] pl-8 pr-8 py-1.5 text-xs text-[#FAFAFA] placeholder-[#A1A1AA]/70 focus:outline-none focus:border-white/35"
+                />
+                {addSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setAddSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#A1A1AA] hover:text-white cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 space-y-1">
+              {!activePlaylist ? (
+                <div className="flex h-full flex-col items-center justify-center text-center px-4">
+                  <ListMusic className="h-8 w-8 text-[#A1A1AA]/40 mb-2" />
+                  <p className="text-xs text-[#A1A1AA]">
+                    Open a playlist first, then click Add to search songs.
+                  </p>
+                </div>
+              ) : addSearchLoading ? (
+                <div className="flex h-40 items-center justify-center gap-2 text-xs text-[#A1A1AA]">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Searching...</span>
+                </div>
+              ) : !addSearchQuery.trim() ? (
+                <div className="flex h-48 flex-col items-center justify-center text-center px-4">
+                  <Search className="h-7 w-7 text-[#A1A1AA]/35 mb-2" />
+                  <p className="text-xs font-medium text-[#FAFAFA]">Find songs for your playlist</p>
+                  <p className="mt-1 text-[11px] text-[#A1A1AA]">
+                    Type a song title or artist above to add tracks with one click.
+                  </p>
+                </div>
+              ) : addSearchResults.length === 0 ? (
+                <div className="flex h-40 items-center justify-center text-xs text-[#A1A1AA]">
+                  No matching songs found.
+                </div>
+              ) : (
+                addSearchResults.map((track) => {
+                  const alreadyInPlaylist = activePlaylist.tracks.some(
+                    (t) => t.videoId === track.videoId
+                  );
+                  const isAdding = addingVideoId === track.videoId;
+                  return (
+                    <div
+                      key={track.videoId}
+                      className="group flex items-center gap-2.5 rounded-xl p-1.5 hover:bg-white/[0.06] transition"
+                    >
+                      <div
+                        onClick={() => onPlayTrack(track)}
+                        className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-zinc-900 cursor-pointer"
+                      >
+                        <ArtworkImage
+                          src={track.thumbnail}
+                          videoId={track.videoId}
+                          alt={track.title}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <div
+                        onClick={() => onPlayTrack(track)}
+                        className="min-w-0 flex-1 cursor-pointer"
+                      >
+                        <div className="truncate text-xs font-semibold text-[#FAFAFA]">
+                          {track.title}
+                        </div>
+                        <div className="truncate text-[11px] text-[#A1A1AA]">
+                          {track.artist}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={alreadyInPlaylist || isAdding || !onAddTrackToPlaylist}
+                        onClick={async () => {
+                          if (!onAddTrackToPlaylist || !activePlaylist) return;
+                          setAddingVideoId(track.videoId);
+                          try {
+                            await onAddTrackToPlaylist(activePlaylist.id, track);
+                          } finally {
+                            setAddingVideoId(null);
+                          }
+                        }}
+                        title={alreadyInPlaylist ? 'Already in playlist' : 'Add to playlist'}
+                        className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition cursor-pointer ${
+                          alreadyInPlaylist
+                            ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300 cursor-default'
+                            : 'bg-white/[0.06] border-white/[0.15] text-[#FAFAFA] hover:bg-white/[0.16]'
+                        }`}
+                      >
+                        {isAdding ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : alreadyInPlaylist ? (
+                          <Check className="h-3.5 w-3.5" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })
               )}
             </div>
           </div>

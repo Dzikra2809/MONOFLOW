@@ -590,10 +590,18 @@ def _resolve_soundcloud_stream_sync(
                 sc_low = sc_title.lower()
                 if any(mod in sc_low and mod not in req_title_low for mod in bad_modifiers):
                     continue
-                # Require either a SoundCloud-verified artist account OR uploader name matching the artist
+                # Strictly verify the SoundCloud track title matches the requested song title
+                import re as _re_t
+                core_req_words = [
+                    w
+                    for w in _re_t.findall(r"[a-z0-9]+", _re_t.sub(r"\(.*?\)|\[.*?\]", "", req_title_low))
+                    if len(w) >= 2
+                ]
+                if core_req_words and not all(w in sc_low for w in core_req_words):
+                    continue
+                # Strictly require a SoundCloud-verified artist account so unofficial fan mixes/re-uploads never play
                 is_verified = bool((it.get("user") or {}).get("verified"))
-                uploader = ((it.get("user") or {}).get("username") or "").lower()
-                if not is_verified and (not req_artist_low or req_artist_low not in uploader):
+                if not is_verified:
                     continue
                 dur_s = int(round((it.get("duration") or 0) / 1000))
                 if dur_s < 45 or dur_s > 900:

@@ -72,6 +72,7 @@ interface MainContentProps {
   onLogoutYtm: () => void;
   onNavigate: (view: NavView) => void;
   authStatus: AuthStatus;
+  onOpenAddSongsToPlaylist?: () => void;
 }
 
 const EXPLORE_GENRES = [
@@ -364,6 +365,7 @@ export const MainContent: React.FC<MainContentProps> = ({
   onLogoutYtm,
   onNavigate,
   authStatus,
+  onOpenAddSongsToPlaylist,
 }) => {
   const [selectedGenre, setSelectedGenre] = useState(EXPLORE_GENRES[0]);
   const [genreTracks, setGenreTracks] = useState<Track[]>([]);
@@ -1060,6 +1062,16 @@ export const MainContent: React.FC<MainContentProps> = ({
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>{activePlaylist.ytmPlaylistId ? 'Refresh YTM' : 'Push to YTM'}</span>
+              </button>
+            )}
+            {onOpenAddSongsToPlaylist && (
+              <button
+                type="button"
+                onClick={onOpenAddSongsToPlaylist}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.1] border border-white/[0.16] px-3.5 py-2 text-xs font-semibold text-[#FAFAFA] hover:bg-white/[0.18] transition cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add</span>
               </button>
             )}
             <button

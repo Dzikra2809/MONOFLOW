@@ -150,5 +150,5 @@ export type NavView =
       artist?: string;
     };
 
-export type ContextTab = 'details' | 'lyrics' | 'queue';
+export type ContextTab = 'details' | 'lyrics' | 'queue' | 'add';
 export type RepeatMode = 'off' | 'all' | 'one';
